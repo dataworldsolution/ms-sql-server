@@ -1,0 +1,199 @@
+-- UPDATE STATEMENT
+
+-- UPDATE table_name
+-- SET column1 = value1, column2 = value2, ...
+-- WHERE condition;
+
+
+
+
+DROP TABLE IF EXISTS Departments
+GO
+CREATE TABLE Departments (
+    DepartmentID INT PRIMARY KEY,
+    DepartmentName VARCHAR(50),
+    Location VARCHAR(50)
+);
+
+
+INSERT INTO Departments VALUES
+(1, 'IT', 'Delhi'),
+(2, 'Finance', 'Mumbai'),
+(3, 'HR', 'Bangalore'),
+(4, 'Sales', 'Delhi'),
+(5, 'Marketing', 'Chennai');
+
+SELECT * FROM Departments
+
+DROP TABLE IF EXISTS Employees;
+GO
+
+CREATE TABLE Employees (
+    EmployeeID INT PRIMARY KEY,
+    FirstName VARCHAR(50),
+    LastName VARCHAR(50),
+    DepartmentID INT,
+    Salary DECIMAL(10,2),
+    Bonus DECIMAL(10,2),
+    ManagerID INT,
+    IsActive BIT DEFAULT 1,
+    LastUpdated DATETIME,
+    Info NVARCHAR(MAX),
+    AnnualSalary DECIMAL(10,2)
+);
+GO
+
+
+INSERT INTO Employees
+(EmployeeID, FirstName, LastName, DepartmentID, Salary, Bonus, ManagerID, IsActive, Info, AnnualSalary)
+VALUES
+(101, 'Amit', 'Sharma', 1, 75000, 3000, NULL, 1, '{"address":{"city":"Delhi"}}', NULL),
+(102, 'Ravi', 'Patel', 2, 68000, 2000, NULL, 1, '{"address":{"city":"Mumbai"}}', NULL),
+(103, 'Sneha', 'Rao', 3, 72000, NULL, NULL, 1, '{"address":{"city":"Bangalore"}}', NULL),
+(104, 'Priya', 'Kumar', 1, 80000, 2500, NULL, 1, '{"address":{"city":"Noida"}}', NULL),
+(105, 'Rahul', 'Verma', 4, 60000, NULL, NULL, 1, '{"address":{"city":"Delhi"}}', NULL);
+
+
+SELECT * FROM Employees;
+
+
+
+-- -1) BASIC UPDATE
+
+UPDATE Employees
+SET SALARY = 80000
+WHERE EmployeeID = 101;
+
+SELECT * FROM Employees;
+
+
+-- 2)UPDATE MULTIPLE COLUMNS
+
+UPDATE Employees
+SET SALARY = 70000 , Bonus = 3000
+WHERE EmployeeID = 102
+
+
+--3 UPDATE ALL ROWS
+UPDATE Employees
+SET Bonus = 5000
+
+
+SELECT * FROM Employees
+
+
+
+--  4) UPDATE USING A CONDITION 
+
+UPDATE Employees
+SET SALARY = Salary + 5000
+WHERE DepartmentID = 1 AND Salary < 90000
+
+
+-- 5) UPDATE USING A JOIN 
+
+UPDATE E 
+SET E.SALARY = E.SALARY + 5000
+FROM Employees E 
+INNER JOIN Departments D ON E.DepartmentID = D.DepartmentID
+WHERE D.DepartmentName = 'HR';
+
+
+SELECT * FROM Employees;
+
+
+-- 6)UPDATE USING A SUBQUERY 
+
+UPDATE Employees
+SET Salary = SALARY * 1.10
+WHERE DepartmentID IN (
+                    SELECT DepartmentID FROM Departments 
+                         WHERE LOCATION = 'Delhi'
+
+)
+
+select * from Employees;
+
+
+
+-- 7)update using Case Expression 
+
+update Employees
+set Bonus = case 
+            when DepartmentID = 4 then 10000
+            when DepartmentID =1 then 8000
+            else 5000
+        end;
+
+
+select * from Employees;
+
+
+-- 8) using with top clause
+
+update top (1) Employees
+set salary = Salary + 2000
+where DepartmentID =1 ;
+
+--9 update using output
+
+update Employees
+set salary = salary + 5000
+output deleted.Salary as oldsalary , inserted.Salary as newsalary
+where DepartmentID =2;
+
+
+-- 10 update using variables
+
+declare @dept int = 2;
+declare @bonus int = 7000;
+
+update Employees
+set Bonus = @bonus
+where DepartmentID = @dept
+
+select * from Employees;
+
+
+-- Ex -11 update JSON COLUMN
+
+UPDATE Employees
+SET INFO = JSON_MODIFY(INFO,'$.address.city','Mumbai')
+where EmployeeID = 105;
+
+SELECT * from Employees
+
+-- 12 update with current timestamp 
+
+update Employees
+set LastUpdated = getdate()
+
+
+--13 updagte null values
+update Employees
+set Bonus = 10000
+where Bonus is null;
+
+
+-- 14 Real World Complex Update
+
+update E 
+set salary = Case 
+            WHEN D.DepartmentName = 'Finance' then E.salary * 1.15
+            when d.departmentname = 'IT' then E.salary * 1.10
+            else e.salary * 1.05
+            end,
+    bonus = 5000
+    from Employees E 
+    inner join Departments D on E.DepartmentID = D.DepartmentID
+    where e.IsActive = 1;
+
+--15 update with cte
+
+with cte as (
+            select * from Employees where DepartmentID = 3
+)
+update cte 
+    set Salary = Salary+ 8000
+
+
